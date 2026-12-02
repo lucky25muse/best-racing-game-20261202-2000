@@ -106,4 +106,44 @@ const VIEW_H = 800;
   console.log('PASS end-to-end ArrowLeft');
 }
 
+// Stuck-control guards: blur, pointercancel, and tab-hide must all
+// release held controls so the car never drives itself.
+{
+  const input = createInput(canvas);
+  fireWin('keydown', key('KeyW'));
+  fireWin('keydown', key('ArrowRight'));
+  fireCanvas('pointerdown', { pointerId: 7, pointerType: 'touch', offsetX: 900, offsetY: 100 });
+  const held = input.read(0, VIEW_W, VIEW_H);
+  assert.strictEqual(held.throttle, 1, 'held W throttles before blur');
+  assert.strictEqual(held.steer, 1, 'held Right steers before blur');
+  fireWin('blur', {});
+  const afterBlur = input.read(0, VIEW_W, VIEW_H);
+  assert.deepStrictEqual(afterBlur, { throttle: 0, brake: 0, steer: 0, drift: false }, 'blur releases keys and touches');
+  console.log('PASS blur releases held controls');
+}
+{
+  const input = createInput(canvas);
+  fireCanvas('pointerdown', { pointerId: 8, pointerType: 'mouse', offsetX: 640, offsetY: 700 });
+  assert.ok(input.read(0, VIEW_W, VIEW_H).steer > 0, 'mouse hold steers before cancel');
+  fireCanvas('pointercancel', { pointerId: 8, pointerType: 'mouse', offsetX: 640, offsetY: 700 });
+  const afterCancel = input.read(0, VIEW_W, VIEW_H);
+  assert.strictEqual(afterCancel.steer, 0, 'pointercancel releases mouse steering');
+  assert.strictEqual(afterCancel.throttle, 0, 'pointercancel releases mouse throttle');
+  fireCanvas('pointerdown', { pointerId: 9, pointerType: 'touch', offsetX: 900, offsetY: 100 });
+  assert.strictEqual(input.read(0, VIEW_W, VIEW_H).throttle, 1, 'touch pedal throttles before cancel');
+  fireCanvas('pointercancel', { pointerId: 9, pointerType: 'touch', offsetX: 900, offsetY: 100 });
+  assert.strictEqual(input.read(0, VIEW_W, VIEW_H).throttle, 0, 'pointercancel releases touch pedal');
+  console.log('PASS pointercancel releases pointer controls');
+}
+{
+  const input = createInput(canvas);
+  fireWin('keydown', key('KeyW'));
+  fireWin('keydown', key('Space'));
+  assert.strictEqual(input.read(0, VIEW_W, VIEW_H).drift, true, 'held Space drifts before hide');
+  fireWin('visibilitychange', {});
+  const afterHide = input.read(0, VIEW_W, VIEW_H);
+  assert.deepStrictEqual(afterHide, { throttle: 0, brake: 0, steer: 0, drift: false }, 'tab hide releases held controls');
+  console.log('PASS visibilitychange releases held controls');
+}
+
 console.log('ALL STEER TESTS PASS');

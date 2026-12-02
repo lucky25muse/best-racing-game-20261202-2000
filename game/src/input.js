@@ -32,7 +32,11 @@ export function createInput(canvas) {
     if (e.code === 'KeyR') actions.push(ACTION_RESTART);
   });
   window.addEventListener('keyup', (e) => keys.delete(e.code));
-  window.addEventListener('blur', () => { keys.clear(); mouseDown = false; touches.clear(); });
+  // Losing focus or hiding the tab must never leave a key, mouse hold,
+  // or touch stuck on: drop every held control at once.
+  const resetHeld = () => { keys.clear(); mouseDown = false; touches.clear(); };
+  window.addEventListener('blur', resetHeld);
+  window.addEventListener('visibilitychange', resetHeld);
 
   canvas.addEventListener('pointerdown', (e) => {
     canvas.setPointerCapture(e.pointerId);
