@@ -28,8 +28,10 @@ function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
 
 /**
  * Advance one car by dt. `input` is { throttle, brake, steer, drift }
- * with steer in -1 (right) .. 1 (left) in screen terms (y down, so a
- * positive steer turns the nose toward the top of the screen).
+ * with steer in -1 (left) .. 1 (right) in screen terms (y down, angle
+ * 0 = east, so a positive steer increases the heading angle and turns
+ * the nose clockwise — toward the bottom of the screen when facing
+ * east, i.e. to the car's right).
  * Returns events: { driftStarted, scrape } for sound and particles.
  */
 export function stepCar(car, input, dt, track) {

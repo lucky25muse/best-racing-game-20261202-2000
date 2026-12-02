@@ -59,8 +59,8 @@ export function createInput(canvas) {
     const input = makeInput();
     if (down('KeyW') || down('ArrowUp')) input.throttle = 1;
     if (down('KeyS') || down('ArrowDown')) input.brake = 1;
-    if (down('KeyA') || down('ArrowLeft')) input.steer += 1;
-    if (down('KeyD') || down('ArrowRight')) input.steer -= 1;
+    if (down('KeyA') || down('ArrowLeft')) input.steer -= 1;
+    if (down('KeyD') || down('ArrowRight')) input.steer += 1;
     if (down('Space') || down('ShiftLeft') || down('ShiftRight')) input.drift = true;
 
     if (input.steer === 0 && mouseDown) {
@@ -70,12 +70,12 @@ export function createInput(canvas) {
         let err = Math.atan2(dy, dx) - carAngle;
         while (err > Math.PI) err -= Math.PI * 2;
         while (err < -Math.PI) err += Math.PI * 2;
-        input.steer = Math.max(-1, Math.min(1, -err * 1.6));
+        input.steer = Math.max(-1, Math.min(1, err * 1.6));
       }
       input.throttle = 1;
     }
     for (const t of touches.values()) {
-      if (t.x < viewW / 2) input.steer = Math.max(-1, Math.min(1, (viewW / 4 - t.x) / 90));
+      if (t.x < viewW / 2) input.steer = Math.max(-1, Math.min(1, (t.x - viewW / 4) / 90));
       else if (t.y < viewH / 2) input.throttle = 1;
       else input.brake = 1;
     }
