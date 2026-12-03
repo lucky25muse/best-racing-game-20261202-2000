@@ -107,12 +107,20 @@ function updateProgress(state, car) {
     car.lap += 1;
     const lapTime = state.time - car.lapStart;
     car.lapStart = state.time;
+    let isBest = false;
     if (car.lap > 1) {
       car.lastLap = lapTime;
-      if (car.bestLap === null || lapTime < car.bestLap) car.bestLap = lapTime;
+      if (car.bestLap === null || lapTime < car.bestLap) { car.bestLap = lapTime; isBest = true; }
     }
     if (car.index === 0) {
       state.events.push({ type: 'lap', car, lap: car.lap, lapTime });
+      if (isBest) {
+        // A personal best is the lap-time chase made visible:
+        // flash it centre-screen (render.js reads bestLapFlash)
+        // and let main.js announce it.
+        state.bestLapFlash = { lapTime, until: state.time + 2.0 };
+        state.events.push({ type: 'bestlap', car, lapTime });
+      }
       if (car.lap === LAPS) {
         state.message = 'FINAL LAP';
         state.messageUntil = state.time + 2.2;

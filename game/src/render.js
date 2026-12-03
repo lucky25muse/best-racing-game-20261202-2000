@@ -649,6 +649,16 @@ function drawHud(ctx, state) {
     ctx.strokeText(text, VIEW.width / 2, VIEW.height - 162);
     ctx.fillText(text, VIEW.width / 2, VIEW.height - 162);
   }
+  if (state.bestLapFlash && state.time < state.bestLapFlash.until) {
+    // Purple, the timing-screen colour for a personal best.
+    ctx.font = '800 30px system-ui, sans-serif';
+    ctx.fillStyle = '#e08aff';
+    ctx.strokeStyle = 'rgba(10,14,12,0.85)';
+    ctx.lineWidth = 5;
+    const text = `★ BEST LAP ${formatTime(state.bestLapFlash.lapTime)}`;
+    ctx.strokeText(text, VIEW.width / 2, VIEW.height - 204);
+    ctx.fillText(text, VIEW.width / 2, VIEW.height - 204);
+  }
   if (hud.drifting) {
     ctx.font = '800 30px system-ui, sans-serif';
     ctx.fillStyle = '#ffd23f';
@@ -858,6 +868,19 @@ function drawPodium(ctx, state, rows) {
     ctx.textAlign = 'center';
     ctx.fillText(String(s.row.position), s.x + 68, base - 10);
     if (car) {
+      // Ground the car on its step: a soft shadow under the
+      // wheels, and a gold glow behind the winner.
+      if (s.row.position === 1) {
+        const glow = ctx.createRadialGradient(s.x + 68, base - s.h - 26, 4, s.x + 68, base - s.h - 26, 76);
+        glow.addColorStop(0, 'rgba(255,210,63,0.32)');
+        glow.addColorStop(1, 'rgba(255,210,63,0)');
+        ctx.fillStyle = glow;
+        ctx.fillRect(s.x - 8, base - s.h - 102, 152, 152);
+      }
+      ctx.fillStyle = 'rgba(0,0,0,0.35)';
+      ctx.beginPath();
+      ctx.ellipse(s.x + 68, base - s.h - 3, 46, 8, 0, 0, Math.PI * 2);
+      ctx.fill();
       ctx.save();
       ctx.translate(s.x + 68, base - s.h - 26);
       ctx.scale(1.55, 1.55);
@@ -878,6 +901,27 @@ function drawResults(ctx, state) {
   const rows = results(state);
   const me = rows.find((r) => r.isPlayer);
   panel(ctx, VIEW.width / 2 - 310, 62, 620, 560);
+  // Confetti over the ceremony: the finish-line burst, kept
+  // falling behind the results. Seeded from the race seed so a
+  // given race always celebrates the same way.
+  {
+    let s = (state.seed * 2654435761) >>> 0;
+    const rnd = () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
+    const colors = ['#ffd23f', '#c0c8d0', '#e09a5a', '#7dff8a', '#8fd0ff', '#ff7d9c'];
+    for (let i = 0; i < 110; i += 1) {
+      const x = VIEW.width / 2 - 300 + rnd() * 600;
+      const y = 70 + ((rnd() * 540 + state.time * (14 + rnd() * 22)) % 540);
+      const w = 5 + rnd() * 6;
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(rnd() * Math.PI);
+      ctx.globalAlpha = 0.45 + rnd() * 0.5;
+      ctx.fillStyle = colors[i % colors.length];
+      ctx.fillRect(-w / 2, -w / 4, w, w / 2);
+      ctx.restore();
+    }
+    ctx.globalAlpha = 1;
+  }
   ctx.textAlign = 'center';
   ctx.fillStyle = '#ffd23f';
   ctx.font = '800 42px system-ui, sans-serif';

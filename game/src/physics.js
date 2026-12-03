@@ -18,13 +18,14 @@ export function classStats(car) {
 
 /** A fresh car state at (x, y) facing `angle` (radians, 0 = east). */
 export function createCar(x, y, angle, classId) {
-  const stats = classId ? classById(classId) : NEUTRAL_CLASS;
+  // Resolve the class once and derive both the stored id and the
+  // stats from it: classById falls back to the wing car for any
+  // unknown, empty or missing id, so stats, silhouette and the HUD
+  // badge (which reads classId) can never disagree.
+  const stats = classById(classId);
   return {
     x, y, angle,
-    // Store the resolved class id, never the raw option: an unknown
-    // id falls back to the wing car in stats, silhouette and HUD
-    // alike (the badge reads classId, so the two must agree).
-    classId: classId ? stats.id : 'wing',
+    classId: stats.id,
     classStats: stats,
     vx: 0, vy: 0,
     steer: 0, // current steering angle, eased toward the input

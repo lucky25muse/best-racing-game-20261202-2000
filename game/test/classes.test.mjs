@@ -84,13 +84,21 @@ const { STEP, ROAD_HALF } = await import('../src/config.js');
 for (const def of TRACK_DEFS) {
   const state = createWorld(7, { trackId: def.id, playerClass: 'dart' });
   let steps = 0;
+  const seen = [];
   while (state.phase !== PHASE_FINISHED && steps < 60 * 420) {
     const p = state.cars[0];
     const leader = Math.max(...state.cars.map((c) => c.progress));
-    stepWorld(state, STEP, driveAI(p, { ...p.roster, pace: 1.0, nerve: 1.05, line: 0.1 }, state.track, leader, state.cars));
+    seen.push(...stepWorld(state, STEP, driveAI(p, { ...p.roster, pace: 1.0, nerve: 1.05, line: 0.1 }, state.track, leader, state.cars)));
     steps += 1;
   }
   assert.strictEqual(state.phase, PHASE_FINISHED, `${def.id} race finishes`);
+  // The player's first timed lap is a personal best by
+  // construction, so the best-lap flash must have armed and
+  // the event must have fired with the lap's real time.
+  const bests = seen.filter((e) => e.type === 'bestlap' && e.car.index === 0);
+  assert.ok(bests.length >= 1, `${def.id} best-lap event fired (${bests.length})`);
+  assert.ok(bests.every((e) => e.lapTime > 5), `${def.id} best-lap times are real laps`);
+  assert.ok(state.bestLapFlash && state.bestLapFlash.lapTime === state.cars[0].bestLap, `${def.id} flash shows the standing best lap`);
   assert.ok(state.cars.every((c) => c.finished), `${def.id} whole field finishes`);
   const times = state.cars.map((c) => c.finishTime);
   const spread = Math.max(...times) - Math.min(...times);
@@ -112,6 +120,14 @@ for (const def of TRACK_DEFS) {
   assert.strictEqual(state.trackDef.id, 'serpent', 'unknown track falls back to the Serpent');
   const car = createCar(0, 0, 0, 'not-a-class');
   assert.strictEqual(car.classId, 'wing', 'createCar normalizes an unknown class id');
+  assert.strictEqual(car.classStats, classById('wing'), 'unknown id drives with wing stats');
+  // Missing ids resolve the same way: the stored id and the stats
+  // both come from the one resolved class, never a neutral mix.
+  for (const bad of [undefined, null, '']) {
+    const c = createCar(0, 0, 0, bad);
+    assert.strictEqual(c.classId, 'wing', `createCar(${String(bad)}) resolves to wing`);
+    assert.strictEqual(c.classStats, classById('wing'), `createCar(${String(bad)}) drives with wing stats`);
+  }
   console.log('PASS malformed options resolve whole');
 }
 

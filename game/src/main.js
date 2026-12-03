@@ -11,7 +11,7 @@ import { BEST_KEY, MAX_FRAME, PHYS, STEP, VIEW } from './config.js';
 import { ACTION_CONFIRM, ACTION_CYCLE_CAR, ACTION_CYCLE_TRACK, ACTION_MUTE, ACTION_PAUSE, ACTION_RESTART, createInput } from './input.js';
 import { classAt } from './cars.js';
 import { trackAt } from './tracks.js';
-import { createWorld, PHASE_COUNTDOWN, PHASE_FINISHED, stepWorld } from './world.js';
+import { createWorld, formatTime, PHASE_COUNTDOWN, PHASE_FINISHED, stepWorld } from './world.js';
 import { createRenderer, SCREEN_PAUSED, SCREEN_RACE, SCREEN_RESULTS, SCREEN_TITLE } from './render.js';
 import { createAudio } from './audio.js';
 import { createParticles, emitConfetti, emitDriftSmoke, emitGrassDust, emitSkid, emitSparks, stepParticles } from './particles.js';
@@ -105,6 +105,9 @@ function runGame() {
           best = ev.car.bestLap;
           saveBest(state.trackDef.id, best);
         }
+      }
+      if (ev.type === 'bestlap' && ev.car.index === 0) {
+        announce(`Best lap: ${formatTime(ev.lapTime)}.`);
       }
       if (ev.type === 'finish' && ev.car.index === 0) {
         audio.finish();
