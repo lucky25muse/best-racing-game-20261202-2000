@@ -138,7 +138,8 @@ function nightScore(state) {
     if (d < 280) score += 3;
   }
   if (alongside === 0) score -= 7;
-  if (p.position <= 3) score += 3;
+  if (p.position >= 2 && p.position <= 4) score += 4; // mid-pack fight
+  else if (p.position === 1) score += 1;
   return score;
 }
 

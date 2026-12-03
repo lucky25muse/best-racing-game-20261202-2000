@@ -121,7 +121,7 @@ export function placeScenery(track) {
       trees.push({ x, y, r: 16 + seeded(i * 17 + side) * 15, seed: i });
     }
     // Tire stacks guard the outside of bends that actually bend.
-    if (Math.abs(s.curve) > 0.05 && i % 14 < 7) {
+    if (Math.abs(s.curve) > 0.09 && i % 24 < 6) {
       const side = s.curve > 0 ? 1 : -1;
       const off = ROAD_HALF + 34;
       const x = s.x - s.ty * side * off;

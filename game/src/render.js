@@ -119,7 +119,8 @@ function drawEdgeLights(ctx, track, cam) {
 function drawScenery(ctx, state, cam) {
   const theme = state.trackDef.theme;
   const { trees, tires, stand } = state.track.scenery;
-  // Tire stacks first (they hug the kerbs).
+  // Tire stacks first (they hug the kerbs): a pair of stacks seen
+  // from above — black tire, white wall, red hub.
   for (const t of tires) {
     const [x, y] = toScreen(cam, t.x, t.y);
     if (x < -50 || y < -50 || x > VIEW.width + 50 || y > VIEW.height + 50) continue;
@@ -127,14 +128,18 @@ function drawScenery(ctx, state, cam) {
     ctx.translate(x, y);
     ctx.rotate(t.angle);
     const z = cam.zoom;
-    for (let k = -1; k <= 1; k += 1) {
-      ctx.fillStyle = k === 0 ? '#d7263d' : '#f4f4f6';
-      ctx.beginPath();
-      ctx.arc(k * 13 * z, 0, 8 * z, 0, Math.PI * 2);
-      ctx.fill();
+    for (const k of [-11, 11]) {
       ctx.fillStyle = '#14161c';
       ctx.beginPath();
-      ctx.arc(k * 13 * z, 0, 3.4 * z, 0, Math.PI * 2);
+      ctx.arc(k * z, 0, 9.5 * z, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#f4f4f6';
+      ctx.beginPath();
+      ctx.arc(k * z, 0, 5.8 * z, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#d7263d';
+      ctx.beginPath();
+      ctx.arc(k * z, 0, 2.8 * z, 0, Math.PI * 2);
       ctx.fill();
     }
     ctx.restore();
@@ -228,9 +233,9 @@ function drawStartLine(ctx, state, cam) {
 /** Corner boards: white chevrons on the outside of the big bends. */
 function drawCornerBoards(ctx, track, cam) {
   const n = track.count;
-  for (let i = 60; i < n; i += 22) {
+  for (let i = 60; i < n; i += 36) {
     const s = track.samples[i];
-    if (Math.abs(s.curve) < 0.055) continue;
+    if (Math.abs(s.curve) < 0.1) continue;
     const off = (s.curve > 0 ? 1 : -1) * (ROAD_HALF + 30);
     const [x, y] = toScreen(cam, s.x - s.ty * off, s.y + s.tx * off);
     if (x < -40 || y < -40 || x > VIEW.width + 40 || y > VIEW.height + 40) continue;
