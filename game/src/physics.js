@@ -21,7 +21,10 @@ export function createCar(x, y, angle, classId) {
   const stats = classId ? classById(classId) : NEUTRAL_CLASS;
   return {
     x, y, angle,
-    classId: classId || 'wing',
+    // Store the resolved class id, never the raw option: an unknown
+    // id falls back to the wing car in stats, silhouette and HUD
+    // alike (the badge reads classId, so the two must agree).
+    classId: classId ? stats.id : 'wing',
     classStats: stats,
     vx: 0, vy: 0,
     steer: 0, // current steering angle, eased toward the input

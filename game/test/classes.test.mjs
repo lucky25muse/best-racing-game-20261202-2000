@@ -100,4 +100,44 @@ for (const def of TRACK_DEFS) {
   console.log(`PASS ${def.id} race finishes, spread ${spread.toFixed(1)}s`);
 }
 
+// Malformed world options fall back whole: stats, silhouette and
+// the HUD class badge all read the resolved class id, never the
+// raw option string.
+{
+  const state = createWorld(0, { trackId: 'not-a-track', playerClass: 'not-a-class' });
+  const p = state.cars[0];
+  assert.strictEqual(p.classId, 'wing', 'unknown player class resolves to wing');
+  assert.strictEqual(state.playerClass, 'wing', 'world stores the resolved class');
+  assert.strictEqual(p.classStats, classById('wing'), 'stats match the resolved class');
+  assert.strictEqual(state.trackDef.id, 'serpent', 'unknown track falls back to the Serpent');
+  const car = createCar(0, 0, 0, 'not-a-class');
+  assert.strictEqual(car.classId, 'wing', 'createCar normalizes an unknown class id');
+  console.log('PASS malformed options resolve whole');
+}
+
+// A place gained flashes an overtake: force one by teleporting
+// the player ahead of a rival and stepping the world.
+{
+  const state = createWorld(3, { trackId: 'serpent', playerClass: 'dart' });
+  state.phase = 'racing';
+  state.time = 10;
+  const p = state.cars[0];
+  const rival = state.cars[1];
+  p.progress = rival.progress - 50;
+  stepWorld(state, STEP, { throttle: 0, brake: 0, steer: 0, drift: false });
+  const before = p.position;
+  p.progress = rival.progress + 500;
+  p.sample = rival.sample;
+  p.lastSample = rival.sample;
+  // The gain must hold 0.35s before it flashes: step past that.
+  let events = [];
+  for (let i = 0; i < 30; i += 1) {
+    events = events.concat(stepWorld(state, STEP, { throttle: 0, brake: 0, steer: 0, drift: false }));
+  }
+  assert.ok(p.position < before, `player gained a place (${before} -> ${p.position})`);
+  assert.ok(events.some((e) => e.type === 'overtake'), 'overtake event fired');
+  assert.ok(state.overtake && state.overtake.position === p.position, 'overtake flash armed');
+  console.log('PASS overtake flash on a place gained');
+}
+
 console.log('ALL CLASS/TRACK TESTS PASS');

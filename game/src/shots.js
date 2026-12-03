@@ -114,6 +114,9 @@ function driftScore(state) {
   }
   if (alongside === 0) score -= 6; // a lone slide still beats a queue
   if (p.position <= 3) score += 3; // fighting at the front reads better
+  // A slide that just took a place, flash still up: the cover
+  // frame then shows the overtake, not just the drift.
+  if (state.overtake && state.time < state.overtake.until) score += 9;
   return score;
 }
 
@@ -156,6 +159,7 @@ function huntFrame(state, particles, scoreFn, seconds) {
     cars: state.cars.map((c) => ({ ...c, roster: undefined, classStats: undefined })),
     time: state.time, phase: state.phase, countdown: state.countdown,
     message: state.message, messageUntil: state.messageUntil,
+    overtake: state.overtake, pendingOvertake: state.pendingOvertake, playerPosition: state.playerPosition,
     particles: particles.list,
   }));
   const restore = (snap) => {
@@ -165,6 +169,9 @@ function huntFrame(state, particles, scoreFn, seconds) {
     state.countdown = snap.countdown;
     state.message = snap.message;
     state.messageUntil = snap.messageUntil;
+    state.overtake = snap.overtake || null;
+    state.pendingOvertake = snap.pendingOvertake || null;
+    state.playerPosition = snap.playerPosition;
     particles.list = snap.particles;
   };
   const steps = Math.floor(seconds / STEP);
@@ -216,11 +223,25 @@ export function stageShot(name, seed) {
     return { state, screen: SCREEN_RACE, particles };
   }
   if (name === 'finish') {
-    const state = createWorld(seed, { trackId: 'serpent', playerClass: 'wing' });
-    runRace(state, particles, 600, (s) => s.phase === PHASE_FINISHED);
-    const line = state.track.samples[0];
-    emitConfetti(particles, line.x, line.y);
-    return { state, screen: SCREEN_RESULTS, particles };
+    // Hunt a finish worth framing: the player on the podium with
+    // the field close behind, so the results screen shows a race
+    // that was fought to the line. Same seed hunt every time.
+    let best = null;
+    let bestScore = -Infinity;
+    for (let k = 0; k < 5; k += 1) {
+      const trial = createWorld(seed + k * 131, { trackId: 'serpent', playerClass: k % 2 ? 'wing' : 'dart' });
+      const trialParticles = createParticles();
+      runRace(trial, trialParticles, 600, (s) => s.phase === PHASE_FINISHED);
+      const p = trial.cars[0];
+      const times = trial.cars.map((c) => c.finishTime || 0);
+      const spread = Math.max(...times) - Math.min(...times);
+      const score = (6 - p.position) * 10 - spread * 0.25 + (p.position === 1 ? 15 : 0);
+      if (score > bestScore) { bestScore = score; best = { state: trial, particles: trialParticles }; }
+      if (p.position === 1 && spread < 12) break;
+    }
+    const line = best.state.track.samples[0];
+    emitConfetti(best.particles, line.x, line.y);
+    return { state: best.state, screen: SCREEN_RESULTS, particles: best.particles };
   }
   if (name === 'night') {
     const state = createWorld(seed, { trackId: 'luna', playerClass: 'bruiser' });

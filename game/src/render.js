@@ -258,9 +258,12 @@ function drawCornerBoards(ctx, track, cam) {
 
 /**
  * One car's body, nose-east, drawn at the origin at unit scale.
- * The three classes are three silhouettes: the dart is a long
- * needle, the wing car is all wing and sidepods, the bruiser is a
- * wide box with a roof scoop. Shared by the race and title cards.
+ * The three classes are three silhouettes a thumbnail can tell
+ * apart: the dart is a long needle with a dorsal fin, the wing
+ * car is all rear wing and sidepods, the bruiser is a wide box
+ * with a bull bar and roof rack. Every body gets a dark outline
+ * and a white number roundel so the shape survives being shrunk
+ * to contact-sheet size. Shared by the race and title cards.
  */
 function drawCarShape(ctx, classId, color, accent, steer) {
   const wheel = (wx, wy, w, h, s) => {
@@ -273,105 +276,127 @@ function drawCarShape(ctx, classId, color, accent, steer) {
     ctx.fillRect(-w / 4, -h / 4, w / 2, h / 2);
     ctx.restore();
   };
-  if (classId === 'dart') {
-    wheel(16, -9, 11, 5, steer * 0.8);
-    wheel(16, 9, 11, 5, steer * 0.8);
-    wheel(-15, -9, 12, 6, 0);
-    wheel(-15, 9, 12, 6, 0);
-    ctx.fillStyle = color;
-    ctx.beginPath();
-    ctx.moveTo(30, 0); // needle nose
-    ctx.lineTo(12, -3.5);
-    ctx.lineTo(-6, -5.5);
-    ctx.lineTo(-19, -6);
-    ctx.lineTo(-22, 0);
-    ctx.lineTo(-19, 6);
-    ctx.lineTo(-6, 5.5);
-    ctx.lineTo(12, 3.5);
-    ctx.closePath();
-    ctx.fill();
-    ctx.fillStyle = accent;
-    ctx.fillRect(-4, -4.6, 26, 2.2); // twin stripes
-    ctx.fillRect(-4, 2.4, 26, 2.2);
-    ctx.fillStyle = '#14161c';
-    ctx.fillRect(-25, -8, 4, 16); // small rear wing
-    ctx.fillRect(24, -6, 3, 12); // slim front wing
-    ctx.fillStyle = '#20242e';
-    ctx.beginPath();
-    ctx.ellipse(-4, 0, 6.5, 3.6, 0, 0, Math.PI * 2);
-    ctx.fill();
+  const outline = () => {
+    ctx.strokeStyle = 'rgba(8,10,14,0.9)';
+    ctx.lineWidth = 1.7;
+    ctx.stroke();
+  };
+  const roundel = (x, y, r) => {
     ctx.fillStyle = '#f4f4f6';
     ctx.beginPath();
-    ctx.arc(-4, 0, 2.4, 0, Math.PI * 2);
+    ctx.arc(x, y, r, 0, Math.PI * 2);
     ctx.fill();
-  } else if (classId === 'bruiser') {
-    wheel(14, -13, 12, 8, steer * 0.7);
-    wheel(14, 13, 12, 8, steer * 0.7);
-    wheel(-14, -13, 13, 9, 0);
-    wheel(-14, 13, 13, 9, 0);
+    ctx.fillStyle = '#14161c';
+    ctx.beginPath();
+    ctx.arc(x, y, r * 0.45, 0, Math.PI * 2);
+    ctx.fill();
+  };
+  if (classId === 'dart') {
+    wheel(18, -9, 11, 5, steer * 0.8);
+    wheel(18, 9, 11, 5, steer * 0.8);
+    wheel(-16, -9, 12, 6, 0);
+    wheel(-16, 9, 12, 6, 0);
     ctx.fillStyle = color;
     ctx.beginPath();
-    ctx.moveTo(22, -8);
-    ctx.lineTo(24, 0);
-    ctx.lineTo(22, 8);
-    ctx.lineTo(8, 11);
-    ctx.lineTo(-16, 11);
-    ctx.lineTo(-21, 6);
-    ctx.lineTo(-21, -6);
-    ctx.lineTo(-16, -11);
-    ctx.lineTo(8, -11);
+    ctx.moveTo(35, 0); // needle nose, longer than the other cars
+    ctx.lineTo(14, -3.2);
+    ctx.lineTo(-6, -5.2);
+    ctx.lineTo(-20, -5.8);
+    ctx.lineTo(-23, 0);
+    ctx.lineTo(-20, 5.8);
+    ctx.lineTo(-6, 5.2);
+    ctx.lineTo(14, 3.2);
     ctx.closePath();
     ctx.fill();
+    outline();
     ctx.fillStyle = accent;
-    ctx.fillRect(-18, -11, 7, 22); // tail band
+    ctx.fillRect(-4, -4.4, 28, 2.1); // twin stripes
+    ctx.fillRect(-4, 2.3, 28, 2.1);
     ctx.fillStyle = '#14161c';
-    ctx.fillRect(21, -10, 4, 20); // bull bar
-    ctx.fillRect(-23, -12, 3.5, 24); // spoiler lip
+    ctx.beginPath(); // dorsal fin: the dart's shark silhouette
+    ctx.moveTo(-20, 0);
+    ctx.lineTo(-9, -3.4);
+    ctx.lineTo(-7, 0);
+    ctx.lineTo(-9, 3.4);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillRect(-26, -8.5, 4, 17); // small rear wing
+    ctx.fillRect(27, -6.5, 3.5, 13); // slim front wing
     ctx.fillStyle = '#20242e';
-    ctx.fillRect(-8, -5, 13, 10); // roof block
+    ctx.beginPath();
+    ctx.ellipse(-3, 0, 6.5, 3.4, 0, 0, Math.PI * 2);
+    ctx.fill();
+    roundel(-3, 0, 2.3);
+  } else if (classId === 'bruiser') {
+    wheel(14, -14, 13, 9, steer * 0.7);
+    wheel(14, 14, 13, 9, steer * 0.7);
+    wheel(-14, -14, 14, 10, 0);
+    wheel(-14, 14, 14, 10, 0);
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.moveTo(23, -9);
+    ctx.lineTo(25, 0);
+    ctx.lineTo(23, 9);
+    ctx.lineTo(8, 12.5);
+    ctx.lineTo(-17, 12.5);
+    ctx.lineTo(-22, 6);
+    ctx.lineTo(-22, -6);
+    ctx.lineTo(-17, -12.5);
+    ctx.lineTo(8, -12.5);
+    ctx.closePath();
+    ctx.fill();
+    outline();
+    ctx.fillStyle = accent;
+    ctx.fillRect(-19, -12.5, 7, 25); // tail band
+    ctx.fillStyle = '#14161c';
+    ctx.fillRect(22, -11, 4.5, 22); // bull bar
+    ctx.fillRect(22, -11, 4.5, 3);
+    ctx.fillRect(-24, -13, 3.5, 26); // spoiler lip
+    ctx.fillStyle = '#20242e';
+    ctx.fillRect(-9, -5.5, 14, 11); // roof block
     ctx.fillStyle = accent;
     ctx.fillRect(2, -2.5, 4, 5); // roof scoop
-    ctx.fillStyle = '#f4f4f6';
-    ctx.beginPath();
-    ctx.arc(-2, 0, 2.6, 0, Math.PI * 2);
-    ctx.fill();
+    ctx.fillStyle = '#14161c';
+    ctx.fillRect(-8, -8, 12, 1.8); // roof rack rails
+    ctx.fillRect(-8, 6.2, 12, 1.8);
+    roundel(-2, 0, 2.6);
   } else {
     // wing: wide body, sidepods, the big rear wing.
-    wheel(14, -12, 11, 6, steer * 0.8);
-    wheel(14, 12, 11, 6, steer * 0.8);
-    wheel(-14, -12, 12, 7, 0);
-    wheel(-14, 12, 12, 7, 0);
+    wheel(14, -12.5, 11, 6, steer * 0.8);
+    wheel(14, 12.5, 11, 6, steer * 0.8);
+    wheel(-14, -12.5, 12, 7, 0);
+    wheel(-14, 12.5, 12, 7, 0);
     ctx.fillStyle = color;
     ctx.beginPath();
-    ctx.moveTo(25, 0);
+    ctx.moveTo(26, 0);
     ctx.lineTo(11, -5);
     ctx.lineTo(-2, -7);
-    ctx.lineTo(-6, -11); // sidepod shoulder
-    ctx.lineTo(-17, -10);
-    ctx.lineTo(-20, 0);
-    ctx.lineTo(-17, 10);
-    ctx.lineTo(-6, 11);
+    ctx.lineTo(-6, -12); // sidepod shoulder
+    ctx.lineTo(-18, -11);
+    ctx.lineTo(-21, 0);
+    ctx.lineTo(-18, 11);
+    ctx.lineTo(-6, 12);
     ctx.lineTo(-2, 7);
     ctx.lineTo(11, 5);
     ctx.closePath();
     ctx.fill();
+    outline();
     ctx.fillStyle = accent;
-    ctx.fillRect(-2, -3.5, 17, 7); // centre stripe
+    ctx.fillRect(-2, -3.5, 18, 7); // centre stripe
     ctx.fillStyle = '#14161c';
-    ctx.fillRect(-24, -15, 5.5, 30); // the wide rear wing
+    ctx.fillRect(-25, -17, 6, 34); // the wide rear wing, endplates out
     ctx.fillStyle = accent;
-    ctx.fillRect(-24, -15, 5.5, 4);
-    ctx.fillRect(-24, 11, 5.5, 4);
+    ctx.fillRect(-25, -17, 6, 4.5);
+    ctx.fillRect(-25, 12.5, 6, 4.5);
     ctx.fillStyle = '#14161c';
-    ctx.fillRect(19, -11, 4, 22); // front wing
+    ctx.fillRect(20, -12, 4, 24); // front wing
+    ctx.fillRect(20, -12, 7, 2.4); // front endplates
+    ctx.fillRect(20, 9.6, 7, 2.4);
     ctx.fillStyle = '#20242e';
     ctx.beginPath();
     ctx.ellipse(-3, 0, 7, 4.6, 0, 0, Math.PI * 2);
     ctx.fill();
-    ctx.fillStyle = '#f4f4f6';
-    ctx.beginPath();
-    ctx.arc(-3, 0, 2.6, 0, Math.PI * 2);
-    ctx.fill();
+    roundel(-3, 0, 2.6);
   }
 }
 
@@ -613,8 +638,17 @@ function drawHud(ctx, state) {
   ctx.fillRect(VIEW.width - 206, VIEW.height - 38, 172 * frac, 8);
   ctx.textAlign = 'left';
 
-  // Centre flashes: drift, off-track, GO / FINAL LAP.
+  // Centre flashes: overtake, drift, off-track, GO / FINAL LAP.
   ctx.textAlign = 'center';
+  if (state.overtake && state.time < state.overtake.until) {
+    ctx.font = '800 34px system-ui, sans-serif';
+    ctx.fillStyle = '#7dff8a';
+    ctx.strokeStyle = 'rgba(10,14,12,0.85)';
+    ctx.lineWidth = 5;
+    const text = `▲ OVERTAKE! P${state.overtake.position}`;
+    ctx.strokeText(text, VIEW.width / 2, VIEW.height - 162);
+    ctx.fillText(text, VIEW.width / 2, VIEW.height - 162);
+  }
   if (hud.drifting) {
     ctx.font = '800 30px system-ui, sans-serif';
     ctx.fillStyle = '#ffd23f';
@@ -799,25 +833,69 @@ function drawTitle(ctx, state, bestLap) {
   ctx.textAlign = 'left';
 }
 
+/**
+ * The podium: the top three cars on their steps, winner highest
+ * in the middle. A finish line means something when the race
+ * ends on a podium, not just a table — and the three silhouettes
+ * side by side show the classes apart at a glance.
+ */
+function drawPodium(ctx, state, rows) {
+  const base = 392;
+  const steps = [
+    { row: rows[1], x: VIEW.width / 2 - 205, h: 52, medal: '#c0c8d0' },
+    { row: rows[0], x: VIEW.width / 2 - 68, h: 82, medal: '#ffd23f' },
+    { row: rows[2], x: VIEW.width / 2 + 69, h: 36, medal: '#e09a5a' },
+  ];
+  for (const s of steps) {
+    if (!s.row) continue;
+    const car = state.cars.find((c) => c.roster.name === s.row.name);
+    ctx.fillStyle = 'rgba(255,255,255,0.10)';
+    ctx.fillRect(s.x, base - s.h, 136, s.h);
+    ctx.fillStyle = s.medal;
+    ctx.fillRect(s.x, base - s.h, 136, 6);
+    ctx.fillStyle = '#f4f4f6';
+    ctx.font = '800 30px system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(String(s.row.position), s.x + 68, base - 10);
+    if (car) {
+      ctx.save();
+      ctx.translate(s.x + 68, base - s.h - 26);
+      ctx.scale(1.55, 1.55);
+      drawCarShape(ctx, car.classId, car.roster.color, car.roster.accent, 0);
+      ctx.restore();
+    }
+    ctx.fillStyle = s.row.isPlayer ? '#ffd23f' : '#eef2f5';
+    ctx.font = '800 16px system-ui, sans-serif';
+    ctx.fillText(s.row.isPlayer ? 'YOU' : s.row.name, s.x + 68, base - s.h - 52);
+  }
+  ctx.textAlign = 'left';
+}
+
 function drawResults(ctx, state) {
   drawWorld(ctx, state, { list: [] });
   ctx.fillStyle = 'rgba(6,10,9,0.45)';
   ctx.fillRect(0, 0, VIEW.width, VIEW.height);
   const rows = results(state);
   const me = rows.find((r) => r.isPlayer);
-  panel(ctx, VIEW.width / 2 - 310, 100, 620, 490);
+  panel(ctx, VIEW.width / 2 - 310, 62, 620, 560);
   ctx.textAlign = 'center';
   ctx.fillStyle = '#ffd23f';
   ctx.font = '800 42px system-ui, sans-serif';
-  ctx.fillText('🏁 FINISH', VIEW.width / 2, 164);
+  ctx.fillText('🏁 FINISH', VIEW.width / 2, 126);
   ctx.fillStyle = '#f4f4f6';
   ctx.font = '700 21px system-ui, sans-serif';
-  ctx.fillText(me.position === 1 ? `You win at ${state.trackDef.name}!` : `You finish P${me.position} of ${rows.length} at ${state.trackDef.name}`, VIEW.width / 2, 198);
+  ctx.fillText(me.position === 1 ? `You win at ${state.trackDef.name}!` : `You finish P${me.position} of ${rows.length} at ${state.trackDef.name}`, VIEW.width / 2, 160);
+  drawPodium(ctx, state, rows);
   ctx.font = '700 16px system-ui, sans-serif';
   ctx.textAlign = 'left';
+  const medals = ['#ffd23f', '#c0c8d0', '#e09a5a'];
   rows.forEach((r, i) => {
-    const y = 246 + i * 38;
-    ctx.fillStyle = r.color;
+    const y = 434 + i * 28;
+    if (i < 3) {
+      ctx.fillStyle = 'rgba(255,255,255,0.06)';
+      ctx.fillRect(VIEW.width / 2 - 284, y - 19, 568, 26);
+    }
+    ctx.fillStyle = medals[i] || r.color;
     ctx.fillRect(VIEW.width / 2 - 272, y - 13, 14, 14);
     ctx.fillStyle = r.isPlayer ? '#ffd23f' : '#eef2f5';
     ctx.fillText(`P${r.position}  ${r.name}`, VIEW.width / 2 - 248, y);
@@ -835,7 +913,7 @@ function drawResults(ctx, state) {
   ctx.textAlign = 'center';
   ctx.fillStyle = '#b9c6bf';
   ctx.font = '600 15px system-ui, sans-serif';
-  ctx.fillText('ENTER — race again · C / T on the title change car and circuit', VIEW.width / 2, 540);
+  ctx.fillText('ENTER — race again · C / T on the title change car and circuit', VIEW.width / 2, 604);
   ctx.textAlign = 'left';
 }
 

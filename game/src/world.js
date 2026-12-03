@@ -8,6 +8,7 @@ import { createCar, resolveCarCollisions, stepCar } from './physics.js';
 import { driveAI } from './ai.js';
 import { buildTrack } from './track.js';
 import { trackById } from './tracks.js';
+import { classById } from './cars.js';
 
 export const PHASE_COUNTDOWN = 'countdown';
 export const PHASE_RACING = 'racing';
@@ -27,7 +28,9 @@ export function createWorld(seed = 1, options = {}) {
   const state = {
     track,
     trackDef,
-    playerClass: options.playerClass || CARS[0].classId,
+    // Resolved through classById so a malformed option can never
+    // split the player's stats from the silhouette the HUD names.
+    playerClass: options.playerClass ? classById(options.playerClass).id : CARS[0].classId,
     seed,
     phase: PHASE_COUNTDOWN,
     time: 0, // race clock (runs once the lights go out)
@@ -37,6 +40,9 @@ export function createWorld(seed = 1, options = {}) {
     winner: null,
     message: '',
     messageUntil: 0,
+    overtake: null, // { position, until } — the player's last gain, flashed by the HUD
+    pendingOvertake: null, // { position, since } — a gain not yet held long enough to flash
+    playerPosition: null, // last settled position, for gain detection
   };
   placeGrid(state);
   updatePositions(state);
@@ -134,7 +140,35 @@ function updatePositions(state) {
   });
   order.forEach((car, i) => { car.position = i + 1; });
   state.order = order;
+  notePlayerOvertake(state);
   return order;
+}
+
+/**
+ * Watch the player's settled position for a gain. A place taken
+ * is the race's best moment, so the HUD flashes it and main.js
+ * hears an event for the whoosh: position changes you can see.
+ * The gain must hold for a beat first — a nose ahead for one
+ * step in a hairpin scrum is not an overtake yet, and the flash
+ * must never claim a place the tower no longer shows.
+ */
+function notePlayerOvertake(state) {
+  const p = state.cars[0];
+  if (!p) return;
+  const prev = state.playerPosition;
+  state.playerPosition = p.position;
+  if (prev === null || prev === undefined) return;
+  if (state.phase !== PHASE_RACING || state.time < 4) return;
+  if (p.position < prev) {
+    state.pendingOvertake = { position: p.position, since: state.time };
+  } else if (state.pendingOvertake && p.position > state.pendingOvertake.position) {
+    state.pendingOvertake = null; // handed back before it settled
+  }
+  if (state.pendingOvertake && state.time - state.pendingOvertake.since >= 0.35) {
+    state.overtake = { position: state.pendingOvertake.position, until: state.time + 1.5 };
+    state.events.push({ type: 'overtake', car: p, position: state.pendingOvertake.position });
+    state.pendingOvertake = null;
+  }
 }
 
 /**
