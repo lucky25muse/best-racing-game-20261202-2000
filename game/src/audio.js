@@ -9,6 +9,7 @@ export function createAudio() {
   let engineOsc = null;
   let engineGain = null;
   let skidGain = null;
+  let skidFilter = null;
   let muted = false;
 
   function ensure() {
@@ -37,7 +38,7 @@ export function createAudio() {
     const noise = ctx.createBufferSource();
     noise.buffer = buffer;
     noise.loop = true;
-    const skidFilter = ctx.createBiquadFilter();
+    skidFilter = ctx.createBiquadFilter();
     skidFilter.type = 'bandpass';
     skidFilter.frequency.value = 1400;
     skidFilter.Q.value = 1.4;
@@ -76,7 +77,9 @@ export function createAudio() {
       const revs = 55 + speedFrac * 165 + (throttle > 0 ? 18 : 0);
       engineOsc.frequency.setTargetAtTime(revs, t, 0.05);
       engineGain.gain.setTargetAtTime(0.05 + speedFrac * 0.05, t, 0.08);
-      skidGain.gain.setTargetAtTime(drifting ? 0.12 : 0, t, 0.05);
+      // Drift screech: louder and higher the faster the slide.
+      skidGain.gain.setTargetAtTime(drifting ? 0.16 : 0, t, 0.05);
+      if (skidFilter) skidFilter.frequency.setTargetAtTime(1050 + speedFrac * 850, t, 0.06);
     },
     engineOff() {
       if (!ctx) return;

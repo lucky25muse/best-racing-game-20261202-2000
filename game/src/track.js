@@ -109,11 +109,11 @@ function clearOfRoad(track, x, y, margin) {
 export function placeScenery(track) {
   const trees = [];
   const tires = [];
-  for (let i = 10; i < track.count; i += 7) {
+  for (let i = 10; i < track.count; i += 5) {
     const s = track.samples[i];
     for (const side of [1, -1]) {
       const r = seeded(i * 31 + (side > 0 ? 7 : 13));
-      if (r < 0.42) continue;
+      if (r < 0.24) continue;
       const off = ROAD_HALF + 70 + r * 190;
       const x = s.x - s.ty * side * off;
       const y = s.y + s.tx * side * off;

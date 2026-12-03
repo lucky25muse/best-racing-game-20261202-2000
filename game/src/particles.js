@@ -2,7 +2,7 @@
 // One small pool of particles in world space; render.js draws them
 // under and over the cars so speed and slides read without sound.
 
-const MAX = 420;
+const MAX = 1200;
 
 export function createParticles() {
   return { list: [] };
@@ -13,23 +13,39 @@ function spawn(p, x, y, vx, vy, life, size, color, grow = 0, kind = 'puff') {
   p.list.push({ x, y, vx, vy, life, maxLife: life, size, color, grow, kind, rot: Math.random() * Math.PI });
 }
 
-/** A dark skid streak left on the asphalt by a sliding rear tire. */
+/**
+ * Twin dark skid streaks left on the asphalt by sliding rear
+ * tires — one per wheel, long-lived so a drift through a corner
+ * paints the whole arc and the slide reads in a still frame.
+ */
 export function emitSkid(p, car) {
-  const back = 14;
+  const back = 17;
   const bx = car.x - Math.cos(car.angle) * back;
   const by = car.y - Math.sin(car.angle) * back;
-  const q = { x: bx, y: by, vx: 0, vy: 0, life: 5, maxLife: 5, size: 9, color: 'rgba(12,13,16,0.5)', grow: 0, kind: 'skid', rot: car.angle };
-  if (p.list.length >= MAX) p.list.shift();
-  p.list.push(q);
+  const px = -Math.sin(car.angle);
+  const py = Math.cos(car.angle);
+  for (const side of [-8, 8]) {
+    const q = {
+      x: bx + px * side, y: by + py * side, vx: 0, vy: 0,
+      life: 10, maxLife: 10, size: 11, color: 'rgba(10,11,14,0.62)', grow: 0, kind: 'skid', rot: car.angle,
+    };
+    if (p.list.length >= MAX) p.list.shift();
+    p.list.push(q);
+  }
 }
 
-/** Smoke off the rear tires while a car slides. */
+/** Smoke off both rear tires while a car slides: big, pale, billowing. */
 export function emitDriftSmoke(p, car) {
-  const back = 16;
+  const back = 18;
   const bx = car.x - Math.cos(car.angle) * back;
   const by = car.y - Math.sin(car.angle) * back;
-  spawn(p, bx, by, -car.vx * 0.12 + (Math.random() - 0.5) * 30, -car.vy * 0.12 + (Math.random() - 0.5) * 30,
-    0.55 + Math.random() * 0.3, 7, 'rgba(235,238,242,0.55)', 22);
+  const px = -Math.sin(car.angle);
+  const py = Math.cos(car.angle);
+  for (const side of [-8, 8]) {
+    spawn(p, bx + px * side, by + py * side,
+      -car.vx * 0.14 + (Math.random() - 0.5) * 36, -car.vy * 0.14 + (Math.random() - 0.5) * 36,
+      0.7 + Math.random() * 0.35, 11, 'rgba(238,241,245,0.6)', 34);
+  }
 }
 
 /** Brown dust kicked up on the grass. */
@@ -38,12 +54,12 @@ export function emitGrassDust(p, car) {
     0.5, 6, 'rgba(160,130,80,0.6)', 18);
 }
 
-/** Orange sparks off the barrier. */
+/** Orange sparks off the barrier — a scrape you can see, not just hear. */
 export function emitSparks(p, car) {
-  for (let i = 0; i < 10; i += 1) {
+  for (let i = 0; i < 18; i += 1) {
     const a = Math.random() * Math.PI * 2;
-    const sp = 60 + Math.random() * 160;
-    spawn(p, car.x, car.y, Math.cos(a) * sp, Math.sin(a) * sp, 0.28, 2.2, '#ffb340');
+    const sp = 70 + Math.random() * 200;
+    spawn(p, car.x, car.y, Math.cos(a) * sp, Math.sin(a) * sp, 0.34, 2.8, '#ffb340');
   }
 }
 

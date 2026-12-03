@@ -8,7 +8,9 @@
 // sets window.__shotReady for a screenshot.
 
 import { BEST_KEY, MAX_FRAME, PHYS, STEP, VIEW } from './config.js';
-import { ACTION_CONFIRM, ACTION_MUTE, ACTION_PAUSE, ACTION_RESTART, createInput } from './input.js';
+import { ACTION_CONFIRM, ACTION_CYCLE_CAR, ACTION_CYCLE_TRACK, ACTION_MUTE, ACTION_PAUSE, ACTION_RESTART, createInput } from './input.js';
+import { classAt } from './cars.js';
+import { trackAt } from './tracks.js';
 import { createWorld, PHASE_COUNTDOWN, PHASE_FINISHED, stepWorld } from './world.js';
 import { createRenderer, SCREEN_PAUSED, SCREEN_RACE, SCREEN_RESULTS, SCREEN_TITLE } from './render.js';
 import { createAudio } from './audio.js';
@@ -24,18 +26,23 @@ const canvas = document.getElementById('game');
 const status = document.getElementById('status');
 const renderer = createRenderer(canvas);
 
-function readBest() {
+/** Best laps are kept per circuit: a Serpent time is not a Luna time. */
+function bestKey(trackId) {
+  return `${BEST_KEY}-${trackId}`;
+}
+
+function readBest(trackId = 'serpent') {
   try {
-    const v = Number.parseFloat(window.localStorage.getItem(BEST_KEY) ?? '');
+    const v = Number.parseFloat(window.localStorage.getItem(bestKey(trackId)) ?? '');
     return Number.isFinite(v) ? v : null;
   } catch {
     return null;
   }
 }
 
-function saveBest(value) {
+function saveBest(trackId, value) {
   try {
-    window.localStorage.setItem(BEST_KEY, String(value));
+    window.localStorage.setItem(bestKey(trackId), String(value));
   } catch {
     // Storage can be off (private windows): the best lap then lasts this visit only.
   }
@@ -49,7 +56,7 @@ function runShot(name) {
   const scene = stageShot(name, seed);
   let painted = 0;
   function paint() {
-    renderer.draw(scene.state, scene.screen, scene.particles, readBest());
+    renderer.draw(scene.state, scene.screen, scene.particles, readBest(scene.state.trackDef.id));
     painted += 1;
     if (painted < 2) requestAnimationFrame(paint);
     else window.__shotReady = true;
@@ -60,20 +67,32 @@ function runShot(name) {
 function runGame() {
   const input = createInput(canvas);
   const audio = createAudio();
-  let state = createWorld(seed);
+  // Title-screen selection: indices into cars.js / tracks.js.
+  let carIndex = 1; // WIDE WING
+  let trackIndex = 0; // APEX SERPENT
+  const selection = () => ({ trackId: trackAt(trackIndex).id, playerClass: classAt(carIndex).id });
+  let state = createWorld(seed, selection());
   let particles = createParticles();
   let screen = SCREEN_TITLE;
-  let best = readBest();
+  let best = readBest(state.trackDef.id);
   let accumulator = 0;
   let last = performance.now();
   let lastBeepSecond = -1;
 
+  function refreshTitle() {
+    state = createWorld(seed, selection());
+    particles = createParticles();
+    best = readBest(state.trackDef.id);
+    announce(`${classAt(carIndex).name} at ${trackAt(trackIndex).name}. Press Enter to race.`);
+  }
+
   function newRace() {
-    state = createWorld(seed + Math.floor(Math.random() * 100000));
+    state = createWorld(seed + Math.floor(Math.random() * 100000), selection());
     particles = createParticles();
     screen = SCREEN_RACE;
     lastBeepSecond = -1;
-    announce('Race starting. Three laps against five rivals.');
+    best = readBest(state.trackDef.id);
+    announce(`Race starting at ${state.trackDef.name} in the ${classAt(carIndex).name}. Three laps against five rivals.`);
   }
 
   function handleEvents(events) {
@@ -84,7 +103,7 @@ function runGame() {
         announce(ev.lap > 3 ? 'Finished!' : `Lap ${ev.lap} of 3.`);
         if (ev.car.bestLap && (best === null || ev.car.bestLap < best)) {
           best = ev.car.bestLap;
-          saveBest(best);
+          saveBest(state.trackDef.id, best);
         }
       }
       if (ev.type === 'finish' && ev.car.index === 0) {
@@ -119,6 +138,8 @@ function runGame() {
       }
       if (action === ACTION_MUTE) audio.setMuted(!audio.muted);
       if (action === ACTION_RESTART && screen !== SCREEN_TITLE) newRace();
+      if (action === ACTION_CYCLE_CAR && screen === SCREEN_TITLE) { carIndex += 1; refreshTitle(); }
+      if (action === ACTION_CYCLE_TRACK && screen === SCREEN_TITLE) { trackIndex += 1; refreshTitle(); }
     }
 
     if (screen === SCREEN_RACE) {
@@ -145,7 +166,7 @@ function runGame() {
           audio.engineOff();
           screen = SCREEN_RESULTS;
         } else {
-          audio.drive(Math.abs(p.speed) / PHYS.topSpeed, p.drifting, drive.throttle);
+          audio.drive(Math.abs(p.speed) / (PHYS.topSpeed * p.classStats.topSpeed), p.drifting, drive.throttle);
         }
         if (screen !== SCREEN_RACE) break;
       }

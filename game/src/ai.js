@@ -38,7 +38,21 @@ export function cornerSpeed(curve, car) {
  */
 export function driveAI(car, roster, track, leaderProgress, rivals) {
   const lookahead = 90 + Math.abs(car.speed) * 0.55;
-  const offset = roster.line * ROAD_HALF * 0.5;
+  let offset = roster.line * ROAD_HALF * 0.85;
+  // Overtaking: a rival dead ahead is a reason to change lanes,
+  // not just to lift. Swing to whichever side has room so battles
+  // go side by side instead of forming a queue.
+  for (const r of rivals) {
+    if (r === car) continue;
+    const dx = r.x - car.x;
+    const dy = r.y - car.y;
+    const ahead = dx * Math.cos(car.angle) + dy * Math.sin(car.angle);
+    const side = -dx * Math.sin(car.angle) + dy * Math.cos(car.angle);
+    if (ahead > 6 && ahead < 110 && Math.abs(side) < 26 && car.speed > r.speed - 12) {
+      offset += (car.lateral >= r.lateral ? 30 : -30);
+    }
+  }
+  offset = clamp(offset, -ROAD_HALF * 0.72, ROAD_HALF * 0.72);
   const target = pointAhead(track, car.sample, lookahead, offset);
   // Blend toward the spline's apex line through the bend itself.
   const linePoint = track.line[target.index];

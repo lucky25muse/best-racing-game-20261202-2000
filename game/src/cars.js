@@ -17,7 +17,7 @@ export const CAR_CLASSES = [
   {
     id: 'dart',
     name: 'SLIM DART',
-    tagline: 'Fastest in a straight line, nervous in corners',
+    tagline: 'Fastest in a straight line',
     topSpeed: 1.09,
     grip: 0.84,
     engine: 1.0,
@@ -28,7 +28,7 @@ export const CAR_CLASSES = [
   {
     id: 'wing',
     name: 'WIDE WING',
-    tagline: 'Planted through bends, gives away top speed',
+    tagline: 'Planted through bends',
     topSpeed: 0.96,
     grip: 1.22,
     engine: 0.94,
@@ -39,7 +39,7 @@ export const CAR_CLASSES = [
   {
     id: 'bruiser',
     name: 'HEAVY BRUISER',
-    tagline: 'Launches hardest, shrugs off contact, heavy tail',
+    tagline: 'Launches hardest, tough in contact',
     topSpeed: 0.93,
     grip: 0.98,
     engine: 1.18,
