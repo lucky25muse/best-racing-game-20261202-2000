@@ -7,6 +7,9 @@ export const ACTION_CONFIRM = 'confirm';
 export const ACTION_PAUSE = 'pause';
 export const ACTION_MUTE = 'mute';
 export const ACTION_RESTART = 'restart';
+// Title-screen selection: cycle the player's car class / circuit.
+export const ACTION_CYCLE_CAR = 'cycle-car';
+export const ACTION_CYCLE_TRACK = 'cycle-track';
 
 export function makeInput() {
   return { throttle: 0, brake: 0, steer: 0, drift: false };
@@ -30,6 +33,8 @@ export function createInput(canvas) {
     if (e.code === 'KeyP' || e.code === 'Escape') actions.push(ACTION_PAUSE);
     if (e.code === 'KeyM') actions.push(ACTION_MUTE);
     if (e.code === 'KeyR') actions.push(ACTION_RESTART);
+    if (e.code === 'KeyC') actions.push(ACTION_CYCLE_CAR);
+    if (e.code === 'KeyT') actions.push(ACTION_CYCLE_TRACK);
   });
   window.addEventListener('keyup', (e) => keys.delete(e.code));
   // Losing focus or hiding the tab must never leave a key, mouse hold,

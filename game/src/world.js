@@ -7,6 +7,7 @@ import { CARS, COUNTDOWN, GRID_ORDER, LAPS } from './config.js';
 import { createCar, resolveCarCollisions, stepCar } from './physics.js';
 import { driveAI } from './ai.js';
 import { buildTrack } from './track.js';
+import { trackById } from './tracks.js';
 
 export const PHASE_COUNTDOWN = 'countdown';
 export const PHASE_RACING = 'racing';
@@ -14,10 +15,19 @@ export const PHASE_FINISHED = 'finished';
 
 const SECTORS = 3; // gates per lap, evenly spaced around the circuit
 
-export function createWorld(seed = 1) {
-  const track = buildTrack();
+/**
+ * A fresh race on one circuit in one player class. `options.trackId`
+ * picks the circuit (tracks.js), `options.playerClass` the player's
+ * car class (cars.js); the AI field keeps its roster classes so all
+ * three silhouettes are always on the grid.
+ */
+export function createWorld(seed = 1, options = {}) {
+  const trackDef = trackById(options.trackId);
+  const track = buildTrack(trackDef.points);
   const state = {
     track,
+    trackDef,
+    playerClass: options.playerClass || CARS[0].classId,
     seed,
     phase: PHASE_COUNTDOWN,
     time: 0, // race clock (runs once the lights go out)
@@ -46,7 +56,8 @@ function placeGrid(state) {
     const s = track.samples[idx];
     const x = s.x - s.ty * col * 28;
     const y = s.y + s.tx * col * 28;
-    const car = createCar(x, y, Math.atan2(s.ty, s.tx));
+    const classId = i === 0 ? state.playerClass : roster.classId;
+    const car = createCar(x, y, Math.atan2(s.ty, s.tx), classId);
     car.roster = roster;
     car.index = i;
     car.lap = 1;
@@ -176,6 +187,8 @@ export function playerHud(state) {
     gapSeconds: p.position === 1 ? 0 : gapPx / Math.max(120, Math.abs(p.speed)),
     drifting: p.drifting,
     onRoad: p.onRoad,
+    className: p.classStats.name || 'WIDE WING',
+    trackName: state.trackDef.name,
   };
 }
 
@@ -185,6 +198,7 @@ export function results(state) {
   const winnerTime = order[0].finishTime;
   return order.map((car) => ({
     name: car.roster.name,
+    className: car.classStats.name || '',
     color: car.roster.color,
     position: car.position,
     time: car.finished ? car.finishTime : null,

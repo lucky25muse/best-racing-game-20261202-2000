@@ -7,6 +7,7 @@
 
 import { PHYS, ROAD_HALF } from './config.js';
 import { maxCurveAhead, pointAhead } from './track.js';
+import { classStats } from './physics.js';
 
 function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
 function angleWrap(a) {
@@ -20,10 +21,14 @@ function angleWrap(a) {
  * slower the target. Curvature here is radians of heading change
  * over ~48 px of road, so 0.02 is a fast sweep and 0.16 the hairpin.
  */
-export function cornerSpeed(curve) {
+export function cornerSpeed(curve, car) {
+  const stats = car ? classStats(car) : { topSpeed: 1, grip: 1 };
+  const top = PHYS.topSpeed * stats.topSpeed;
   const c = Math.abs(curve);
-  if (c < 0.015) return PHYS.topSpeed;
-  return clamp(150 + 190 / (c * 22), 120, PHYS.topSpeed);
+  if (c < 0.015) return top;
+  // Grip buys corner speed: the wing car carries bends the dart
+  // must brake for, which is how the classes stay in one race.
+  return clamp((150 + 190 / (c * 22)) * (0.82 + 0.18 * stats.grip), 115, top);
 }
 
 /**
@@ -47,7 +52,7 @@ export function driveAI(car, roster, track, leaderProgress, rivals) {
   // Brake for the worst bend in the braking zone; nerve moves the zone.
   const brakeZone = (170 + Math.abs(car.speed) * 0.85) * roster.nerve;
   const worst = maxCurveAhead(track, car.sample, brakeZone);
-  let targetSpeed = cornerSpeed(worst) * roster.pace;
+  let targetSpeed = cornerSpeed(worst, car) * roster.pace;
 
   // Rubber band: +-7% pace by distance to the leader, fading near it.
   const gap = leaderProgress - car.progress;

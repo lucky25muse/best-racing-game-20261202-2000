@@ -4,7 +4,8 @@
 // physics for surface grip, the AI for its racing line, the world for
 // lap progress, and the renderer for the asphalt, kerbs and minimap.
 
-import { ROAD_HALF, TRACK_POINTS } from './config.js';
+import { ROAD_HALF } from './config.js';
+import { SERPENT_POINTS } from './tracks.js';
 
 const SAMPLE_STEP = 8; // world px between centreline samples
 
@@ -17,9 +18,13 @@ function catmull(p0, p1, p2, p3, t) {
   ];
 }
 
-/** Build the sampled centreline once; the result is shared everywhere. */
-export function buildTrack() {
-  const pts = TRACK_POINTS;
+/**
+ * Build the sampled centreline for one circuit's control points.
+ * The result is shared everywhere and also carries the scenery
+ * anchors (trees, tire stacks) placed off the road below.
+ */
+export function buildTrack(points = SERPENT_POINTS) {
+  const pts = points;
   const n = pts.length;
   const raw = [];
   for (let i = 0; i < n; i += 1) {
@@ -71,7 +76,69 @@ export function buildTrack() {
     return { x: s.x - s.ty * off, y: s.y + s.tx * off };
   });
 
-  return { samples, line, length: total, count: m };
+  const track = { samples, line, length: total, count: m };
+  track.scenery = placeScenery(track);
+  return track;
+}
+
+/** Deterministic pseudo-random in [0,1) from an integer seed. */
+function seeded(n) {
+  let x = (n * 2654435761) >>> 0;
+  x ^= x >> 13;
+  x = (x * 1274126177) >>> 0;
+  return ((x ^ (x >> 16)) >>> 0) / 4294967296;
+}
+
+/** True when (x,y) keeps clear of every part of the road. */
+function clearOfRoad(track, x, y, margin) {
+  for (const s of track.samples) {
+    const dx = s.x - x;
+    const dy = s.y - y;
+    if (dx * dx + dy * dy < margin * margin) return false;
+  }
+  return true;
+}
+
+/**
+ * Scenery anchors off the road: trees scattered on both verges,
+ * tire stacks on the outside of real corners, and a grandstand by
+ * the start line. Placement is seeded from sample indices so every
+ * visit to a circuit looks the same, and each anchor is checked
+ * against the whole centreline so nothing grows on the asphalt.
+ */
+export function placeScenery(track) {
+  const trees = [];
+  const tires = [];
+  for (let i = 10; i < track.count; i += 7) {
+    const s = track.samples[i];
+    for (const side of [1, -1]) {
+      const r = seeded(i * 31 + (side > 0 ? 7 : 13));
+      if (r < 0.42) continue;
+      const off = ROAD_HALF + 70 + r * 190;
+      const x = s.x - s.ty * side * off;
+      const y = s.y + s.tx * side * off;
+      if (!clearOfRoad(track, x, y, ROAD_HALF + 52)) continue;
+      trees.push({ x, y, r: 16 + seeded(i * 17 + side) * 15, seed: i });
+    }
+    // Tire stacks guard the outside of bends that actually bend.
+    if (Math.abs(s.curve) > 0.05 && i % 14 < 7) {
+      const side = s.curve > 0 ? 1 : -1;
+      const off = ROAD_HALF + 34;
+      const x = s.x - s.ty * side * off;
+      const y = s.y + s.tx * side * off;
+      if (clearOfRoad(track, x, y, ROAD_HALF + 16)) {
+        tires.push({ x, y, angle: Math.atan2(s.ty, s.tx) });
+      }
+    }
+  }
+  // Grandstand: inside the start straight, facing the line.
+  const s0 = track.samples[0];
+  const stand = {
+    x: s0.x - s0.ty * -(ROAD_HALF + 95),
+    y: s0.y + s0.tx * -(ROAD_HALF + 95),
+    angle: Math.atan2(s0.ty, s0.tx),
+  };
+  return { trees, tires, stand };
 }
 
 /** Sample index nearest to (x, y), searching near a hint for speed. */
